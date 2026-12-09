@@ -82,13 +82,23 @@
   .brief{border:1px solid var(--ok)}.brief .hl{font-size:17px;font-weight:700;line-height:1.45;margin:2px 0 10px}
   .brief .lab{font-size:12px;color:var(--sub);margin:10px 0 4px;font-weight:600}.brief .mk{display:grid;gap:6px}
   .brief .mk div,.brief li{font-size:14px;line-height:1.5}.brief ul{margin:0;padding-left:18px}.brief .tr{font-size:12px;color:var(--sub);margin-top:10px}
+  .studybtn{background:var(--panel2);color:var(--fg,#e8eef6);border:1px solid var(--line);border-radius:16px;padding:4px 10px;font-size:12px}
+  .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20}
+  .sheet{position:fixed;left:0;right:0;bottom:0;max-height:88vh;background:var(--panel);border-radius:16px 16px 0 0;z-index:21;display:flex;flex-direction:column;padding:0 14px calc(10px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
+  .sheet-grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:8px auto}
+  .sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.sheet-head button{background:none;border:0;color:var(--sub);font-size:18px}
+  .sheet-body{overflow:auto;-webkit-overflow-scrolling:touch;padding:6px 2px 20px;font-size:14px;line-height:1.6}
+  .md h1{font-size:17px}.md h2{font-size:15px;margin:16px 0 6px}.md h3{font-size:14px}.md table{border-collapse:collapse;font-size:12px;display:block;overflow-x:auto}
+  .md td,.md th{border:1px solid var(--line);padding:4px 6px;vertical-align:top}.md blockquote{color:var(--sub);margin:6px 0;padding-left:8px;border-left:3px solid var(--line)}
+  .jr{border-bottom:1px solid var(--line);padding:10px 0}.jr .d{font-size:12px;color:var(--sub)}.jr b{display:block;margin:2px 0 4px}
+  .src{border-bottom:1px solid var(--line);padding:8px 0;font-size:13px}.src .sub{color:var(--sub);font-size:12px}.src .t{display:flex;justify-content:space-between;gap:6px}
   .empty{color:var(--sub);text-align:center;padding:30px 0}
   footer{color:var(--sub);font-size:12px;text-align:center;padding:8px 16px}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">QUANTLAB · 추천 기록</div>
+  <div style="display:flex;justify-content:space-between;align-items:center"><div class="brand">QUANTLAB · 추천 기록</div><button id="studyBtn" class="studybtn" hidden>📚 학습 노트</button></div>
   <div class="datebar">
     <button id="prev" aria-label="이전 날짜">‹</button>
     <select id="date" aria-label="날짜 선택"></select>
@@ -114,7 +124,16 @@
   <div class="meta"><span id="hinfo"></span><span id="asof"></span></div>
   <div id="list" style="display:grid;gap:10px"></div>
 </main>
+<div class="sheet-bg" id="sheetBg" hidden></div>
+<div class="sheet" id="sheet" hidden role="dialog" aria-label="학습 노트">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head"><b>학습 노트</b><button id="sheetX" aria-label="닫기">✕</button></div>
+  <div class="seg mini" id="sseg"><button data-t="journal" class="on">학습 일지</button><button data-t="playbook">분석가 판단법</button><button data-t="sources">근거 자료 지도</button><button data-t="knowledge">1팀 지식 장부</button></div>
+  <div class="sheet-body md" id="sbody"></div>
+</div>
 <footer>개인 연구용 · 과거 데이터 기반 가설이며 투자 권유가 아닙니다</footer>
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
 <script>
 const H={W:"주간",M:"월간",Q:"분기"}, HD={W:5,M:21,Q:63};
 const SEC={IT:"정보기술",COMM:"커뮤니케이션",DISC:"경기소비재",STAP:"필수소비재",HLTH:"헬스케어",FIN:"금융",INDU:"산업재",MATL:"소재",ENGY:"에너지",UTIL:"유틸리티",REIT:"부동산"};
@@ -126,6 +145,8 @@ const money=(v,m)=>v==null?"–":m==="KR"?Math.round(v).toLocaleString("ko-KR")+
 const wk=d=>"일월화수목금토"[new Date(d+"T00:00:00").getDay()];
 
 fetch("data.json?"+Date.now()).then(r=>r.json()).then(j=>{
+  if(j.study){$("#studyBtn").hidden=false;$("#studyBtn").onclick=()=>openStudy(true);$("#sheetX").onclick=()=>openStudy(false);$("#sheetBg").onclick=()=>openStudy(false);
+    document.querySelectorAll("#sseg button").forEach(x=>x.onclick=()=>{stab=x.dataset.t;renderStudy();});}
   D=j; const ds=Object.keys(D.days).sort().reverse();
   $("#date").innerHTML=ds.map(d=>`<option value="${d}">${d.slice(5).replace("-","/")} (${wk(d)}) 장마감</option>`).join("");
   const q=new URLSearchParams(location.search).get("d");
@@ -157,6 +178,27 @@ function renderTheses(){
     ${(t.sources||[]).length?`<div class="rnote">${t.sources.slice(0,3).map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener" style="color:var(--sub)">출처${i+1}</a>`).join(" · ")}</div>`:""}
   </div>`).join("")+`<div class="rnote">이슈에서 출발한 연구용 가설이에요. 퀀트 배지는 같은 종목의 월간 점수 순위 — 이슈 논리와 숫자가 같은 방향인지 확인용. 투자 권유 아님.</div>`;
 }
+let stab="journal";
+function mdh(t){try{return DOMPurify.sanitize(marked.parse(t||""))}catch(e){return "<pre style='white-space:pre-wrap'>"+esc(t||"")+"</pre>"}}
+function renderStudy(){
+  const S=D.study||{}; const b=$("#sbody");
+  document.querySelectorAll("#sseg button").forEach(x=>x.classList.toggle("on",x.dataset.t===stab));
+  if(stab==="journal"){
+    const J=S.journal||[]; b.innerHTML=J.length?J.map(e=>`<div class="jr"><div class="d">${esc(e.date)}</div><b>${esc(e.title)}</b><div class="md">${mdh(e.body)}</div></div>`).join(""):'<div class="empty">아직 기록 없음</div>';
+  }else if(stab==="playbook"){
+    b.innerHTML=S.playbook?mdh(S.playbook):'<div class="empty">아직 정리 전 (매주 일요일 갱신)</div>';
+  }else if(stab==="sources"){
+    const st={"보유":"up","일부 보유":"","구할 수 있음":"","어려움":"down"};
+    b.innerHTML=`<div class="rnote">분석가들이 결론의 근거로 쓴 데이터·도구 (많이 쓴 순 ${S.n_sources||0}개). '우리 보유'는 QuantLab 이 이미 매일 받는 것.</div>`+
+      (S.sources||[]).map(x=>`<div class="src"><div class="t"><b>${esc(x.metric)}</b><span class="qb ${st[x.quantlab_status]||""}">${esc(x.quantlab_status||"")}</span></div>
+      <div class="sub">${esc(x.category||"")} · 영상 ${x.videos}개 · 출처: ${esc(x.public_source||"확인 필요")}${x.access?` (${esc(x.access)})`:""}</div>
+      ${x.how?`<div class="sub">우리 쪽: ${esc(x.how)}</div>`:""}${x.verdict?`<div class="sub">판정: ${esc(x.verdict)}</div>`:""}</div>`).join("");
+  }else{
+    b.innerHTML=S.knowledge?mdh(S.knowledge):'<div class="empty">없음</div>';
+  }
+  b.scrollTop=0;
+}
+function openStudy(o){$("#sheet").hidden=!o;$("#sheetBg").hidden=!o;document.body.style.overflow=o?"hidden":"";if(o)renderStudy();}
 function renderBrief(){
   const b=(D.days[cur]||{}).brief; if(!b){$("#brief").hidden=true;return}
   $("#brief").hidden=false;
