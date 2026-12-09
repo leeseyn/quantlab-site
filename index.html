@@ -79,6 +79,9 @@
   .th .h{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:15px}.th .chip{font-size:11px;padding:1px 7px;border-radius:8px;background:var(--panel2);color:var(--sub)}
   .th .iss{font-size:13px;margin:6px 0;line-height:1.5}.th .sub{color:var(--sub);font-size:12px}
   .qb{font-size:11px;padding:1px 6px;border-radius:6px;background:var(--panel2);color:var(--sub);margin-left:4px}.qb.up{color:var(--ok)}.qb.dn{color:#e74c3c}
+  .brief{border:1px solid var(--ok)}.brief .hl{font-size:17px;font-weight:700;line-height:1.45;margin:2px 0 10px}
+  .brief .lab{font-size:12px;color:var(--sub);margin:10px 0 4px;font-weight:600}.brief .mk{display:grid;gap:6px}
+  .brief .mk div,.brief li{font-size:14px;line-height:1.5}.brief ul{margin:0;padding-left:18px}.brief .tr{font-size:12px;color:var(--sub);margin-top:10px}
   .empty{color:var(--sub);text-align:center;padding:30px 0}
   footer{color:var(--sub);font-size:12px;text-align:center;padding:8px 16px}
 </style>
@@ -95,6 +98,7 @@
 <main>
   <details class="card ready" id="ready" hidden><summary><b>실전 준비도</b><span id="rsum"></span></summary>
     <div class="rnote">3개 조건을 모두 통과한 기간만 소액 실전</div><div id="rbody"></div></details>
+  <section class="card brief" id="brief" hidden><div id="bbody"></div></section>
   <section class="card"><h2 id="mtitle">시장 지표</h2><div class="idx" id="idx"></div></section>
   <section class="card thesis" id="thesis" hidden><h2>이슈 기반 발굴 <span id="tsum" style="font-weight:400"></span></h2><div id="tbody"></div></section>
   <section class="card fcast" id="fcast" hidden><h2>오늘 테마 예보 <span id="fsum" style="font-weight:400"></span></h2><div id="fbody"></div></section>
@@ -153,6 +157,22 @@ function renderTheses(){
     ${(t.sources||[]).length?`<div class="rnote">${t.sources.slice(0,3).map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener" style="color:var(--sub)">출처${i+1}</a>`).join(" · ")}</div>`:""}
   </div>`).join("")+`<div class="rnote">이슈에서 출발한 연구용 가설이에요. 퀀트 배지는 같은 종목의 월간 점수 순위 — 이슈 논리와 숫자가 같은 방향인지 확인용. 투자 권유 아님.</div>`;
 }
+function renderBrief(){
+  const b=(D.days[cur]||{}).brief; if(!b){$("#brief").hidden=true;return}
+  $("#brief").hidden=false;
+  const vc=v=>/오를/.test(v||"")?"up":/내릴/.test(v||"")?"down":"";
+  const mk=["KR","US"].filter(m=>b.market&&b.market[m]).map(m=>`<div><b>${m==="KR"?"국내":"미국"}</b> <span class="${vc(b.market[m].view)}">${esc(b.market[m].view)}</span> — ${esc(b.market[m].why)}</div>`).join("");
+  const se=(b.sectors||[]).map(x=>`<li><b>${esc(x.name)}</b> <small>${x.market==="KR"?"국내":x.market==="US"?"미국":""}</small> — ${esc(x.why)}</li>`).join("");
+  const st=(b.stocks||[]).map(x=>`<li><b>${esc(x.name)}</b> <small>${esc(x.ticker||"")}</small>${x.from?` <span class="qb">${esc(x.from)}</span>`:""}<br><span class="sub">${esc(x.why)}</span></li>`).join("");
+  const rk=(b.risks||[]).map(x=>`<li>${esc(x)}</li>`).join("");
+  $("#bbody").innerHTML=`<div class="lab">오늘의 결론 · ${esc(b.date||"")}</div><div class="hl">${esc(b.headline||"")}</div>`
+   +(mk?`<div class="lab">앞으로의 전망</div><div class="mk">${mk}</div>`:"")
+   +(se?`<div class="lab">오를 만한 섹터</div><ul>${se}</ul>`:"")
+   +(st?`<div class="lab">주목 종목</div><ul class="nl">${st}</ul>`:"")
+   +(rk?`<div class="lab">조심할 것</div><ul>${rk}</ul>`:"")
+   +(b.trust?`<div class="tr">믿을 만한가? ${esc(b.trust)}</div>`:"")
+   +`<div class="tr">아래 세부 분석을 종합한 요약 · 연구용, 투자 권유 아님</div>`;
+}
 function renderForecast(){
   const f=D.forecast; if(!f||!(f.items||[]).length){$("#fcast").hidden=true;return}
   $("#fcast").hidden=false; $("#fsum").textContent=`· 미국 ${f.us_session.slice(5)} 장 기준`;
@@ -205,7 +225,7 @@ function render(){
   $("#idx").innerHTML=(day.indices||[]).map(x=>`<div><b>${x.name}</b><span>${x.value}</span><small class="${cls(x.chg)}">${x.chg==null?(x.note||""):pct(x.chg)}</small></div>`).join("");
   const ev=day.events||{};
   $("#evbody").innerHTML=["US","KR"].filter(m=>(ev[m]||[]).length).map(m=>`<div class="mk">${m==="US"?"🇺🇸 미국장":"🇰🇷 국내장"}</div><ul>${ev[m].map(t=>`<li>${t}</li>`).join("")}</ul>`).join("")||`<div class="empty" style="padding:6px 0">정리된 이슈 없음</div>`;
-  renderNews(); renderAnalyst(); renderTheses(); renderMovers(); renderForecast();
+  renderNews(); renderAnalyst(); renderTheses(); renderMovers(); renderForecast(); renderBrief();
   const has=h=>day.picks.some(p=>p.h===h);
   if(!has(hz)) hz=["W","M","Q"].find(has)||"W";
   $("#tabs").innerHTML=["W","M","Q"].map(h=>`<button data-h="${h}" class="${h===hz?"on":""}" ${has(h)?"":"disabled"}>${H[h]}</button>`).join("");
