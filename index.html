@@ -217,12 +217,13 @@ function renderBrief(){
    +`<div class="tr">아래 세부 분석을 종합한 요약 · 연구용, 투자 권유 아님</div>`;
 }
 function renderForecast(){
-  const f=D.forecast; if(!f||!(f.items||[]).length){$("#fcast").hidden=true;return}
+  const f=D.forecast; if(!f||(!(f.items||[]).length&&!(f.events||[]).length)){$("#fcast").hidden=true;return}
   $("#fcast").hidden=false; $("#fsum").textContent=`· 미국 ${f.us_session.slice(5)} 장 기준`;
   $("#fbody").innerHTML=`<ul class="nl">${f.items.map(x=>{const h=x.history||{};return `<li><b>${esc(x.theme)} ${x.side}</b> ${x.validated?'<span class="qb up">검증됨</span>':''}<br>
    <span class="sub">미국 테마 시장 대비 ${pct(x.us_excess)} (평소 변동의 ${Math.abs(x.z).toFixed(1)}배) · 미국 대표: ${esc(x.us_leaders.join(", "))}</span><br>
    <span class="sub">${h.n?`과거 같은 신호 ${h.n}번 → 다음 날 국내 바스켓 코스닥 대비 ${pct(h.mean)}, 적중 ${Math.round(h.hit*100)}%`:"과거 통계 쌓는 중"}</span><br>
    국내 후보: ${esc((x.kr_basket||[]).slice(0,8).map(b=>b.name).join(", "))}</li>`}).join("")}</ul>
+   ${(f.events||[]).length?`<div class="why nws"><b>📅 다가오는 행사</b><ul class="nl">${f.events.map(e=>{const g=s=>s&&s.mean!=null?`${pct(s.mean)} (오른 해 ${Math.round(s.hit*100)}%, ${s.n}번)`:"표본 부족";return `<li><b>${esc(e.event)}</b> ${esc(e.date.slice(5))} · D-${e.days_left} · ${esc(e.theme)}<br><span class="sub">과거 행사 전 20일 ${g(e.pre20)} · 행사 주간 ${g(e.during)} · 행사 뒤 3주 ${g(e.post)}</span><br><span class="sub">국내 후보: ${esc((e.basket||[]).join(", "))}</span></li>`}).join("")}</ul></div>`:""}
    <div class="rnote">미국에서 밤새 테마가 크게 움직이면 다음 날 국내 연관주가 따라가는지 과거 통계로 본 예보. 연구용, 매수 권유 아님.</div>`;
 }
 function renderMovers(){
