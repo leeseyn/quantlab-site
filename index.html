@@ -214,6 +214,7 @@ function renderBrief(){
    +(st?`<div class="lab">주목 종목</div><ul class="nl">${st}</ul>`:"")
    +(rk?`<div class="lab">조심할 것</div><ul>${rk}</ul>`:"")
    +(b.trust?`<div class="tr">믿을 만한가? ${esc(b.trust)}</div>`:"")
+   +(((D.days[cur]||{}).briefs_more||[]).length?`<details><summary class="sub">그 전에 쓴 결론 ${D.days[cur].briefs_more.length}개</summary>${D.days[cur].briefs_more.map(o=>`<div style="margin-top:10px"><div class="lab">${esc(o.date)}</div><b>${esc(o.headline)}</b><ul>${["KR","US"].filter(m=>o.market&&o.market[m]).map(m=>`<li>${m==="KR"?"국내":"미국"} ${esc(o.market[m].view)} — ${esc(o.market[m].why)}</li>`).join("")}${(o.sectors||[]).length?`<li>섹터: ${o.sectors.map(x=>esc(x.name)).join(", ")}</li>`:""}${(o.stocks||[]).length?`<li>주목 종목: ${o.stocks.map(x=>esc(x.name)).join(", ")}</li>`:""}${(o.risks||[]).map(x=>`<li>조심: ${esc(x)}</li>`).join("")}</ul></div>`).join("")}</details>`:"")
    +`<div class="tr">아래 세부 분석을 종합한 요약 · 연구용, 투자 권유 아님</div>`;
 }
 function renderForecast(){
@@ -325,7 +326,7 @@ function renderList(){
       <div class="why"><b>선정 사유</b>${p.reasons}</div>
       ${(((day.news||{}).picks||{})[p.ticker]||[]).length?`<div class="why nws"><b>그날 관련 뉴스</b>${nlist(day.news.picks[p.ticker])}</div>`:""}
       <div class="st">${st}${p.warn?`<span class="chip warn">${p.warn}</span>`:""}</div>
-    </article>`}).join(""):`<div class="empty">이 날은 ${H[hz]} ${mk==="KR"?"국내":"미국"} 추천이 없어요</div>`;
+    </article>`}).join(""):day.note?`<div class="empty">${esc(day.note)}</div>`:`<div class="empty">이 날은 ${H[hz]} ${mk==="KR"?"국내":"미국"} 추천이 없어요</div>`;
 }
 </script>
 </body>
